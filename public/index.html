@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My YouTube shelf</title>
+  <meta name="description" content="YouTube videos worth watching, kept as books on a shelf.">
+  <meta name="theme-color" content="#171b3a">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:title" content="My YouTube shelf">
+  <meta property="og:description" content="YouTube videos worth watching, kept as books on a shelf.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/kalam-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/anek-latin-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="/scene.js">
+  <link rel="modulepreload" href="/vendor/three.js">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="title-row">
+      <h1>My YouTube shelf</h1>
+      <div class="owner">
+        <button type="button" class="quiet" id="unlock" hidden>Unlock editing</button>
+        <button type="button" class="pill" id="add" hidden>Add videos</button>
+        <button type="button" class="quiet" id="lock" hidden>Lock</button>
+      </div>
+    </div>
+    <p class="notice" id="notice" hidden></p>
+    <div class="count-row">
+      <p id="count">Opening the shelf…</p>
+      <button type="button" class="surprise" id="surprise" aria-describedby="why" disabled>Surprise me</button>
+    </div>
+    <p class="why" id="why" hidden></p>
+    <div class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      <input type="search" id="search" placeholder="Search by title, channel or category" aria-label="Search the shelf" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="pills" id="categories" role="group" aria-label="Filter by category"></div>
+  </header>
+
+  <main>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <section class="shelf-area" aria-label="Bookshelf">
+      <div class="shelf" id="shelf"><div class="books" id="books" role="group" aria-label="Books"></div></div>
+      <div class="plank" aria-hidden="true"></div>
+      <div class="tip" id="tip" aria-hidden="true"></div>
+      <div class="empty" id="empty" hidden><p></p><button type="button" class="pill"></button></div>
+    </section>
+    <div class="under">
+      <p id="hint"></p>
+      <div class="under-controls">
+        <button type="button" class="pill" id="sort" hidden>Sort these videos</button>
+        <div class="marks" id="marks" role="group" aria-label="Filter by to watch or watched"></div>
+        <div class="marks" id="levels" role="group" aria-label="Filter by intensity"></div>
+        <button type="button" class="quiet" id="drift">Pause the shelf</button>
+      </div>
+    </div>
+    <section class="desk" id="desk" aria-label="Open book" hidden></section>
+  </main>
+
+  <p class="sr" id="live" aria-live="polite"></p>
+  <div class="toast" id="toast" role="status" hidden><span></span><button type="button"></button></div>
+
+  <dialog id="pass" aria-labelledby="pass-title">
+    <form method="dialog" id="pass-form">
+      <h2 id="pass-title">Unlock editing</h2>
+      <p>Enter the passcode you set in Vercel. This browser stays unlocked for six months.</p>
+      <input type="text" name="username" value="shelf owner" autocomplete="username" hidden>
+      <label>Passcode <input type="password" name="passcode" required autocomplete="current-password"></label>
+      <p class="problem" role="alert"></p>
+      <div class="row"><button type="submit" class="solid">Unlock</button><button type="button" class="quiet" data-close>Cancel</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="adder" aria-labelledby="adder-title">
+    <h2 id="adder-title">Add videos</h2>
+    <div class="tabs" role="tablist" aria-label="How to add">
+      <button type="button" role="tab" id="tab-one" aria-controls="one" aria-selected="true">One link</button>
+      <button type="button" role="tab" id="tab-many" aria-controls="many" aria-selected="false" tabindex="-1">A list</button>
+    </div>
+    <form id="one" role="tabpanel" aria-labelledby="tab-one">
+      <label>Link <span class="join"><input type="text" inputmode="url" name="link" required placeholder="https://youtu.be/…" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="pill" id="lookup">Fill in details</button></span></label>
+      <p class="status" id="lookup-status" role="status"></p>
+      <label>Title <input type="text" name="title" required maxlength="300"></label>
+      <label>Channel <input type="text" name="channel" maxlength="160"></label>
+      <fieldset><legend>Categories</legend><div class="choices" id="choices"></div>
+        <div class="join new-category"><input type="text" id="new-category" maxlength="40" placeholder="Or type a new category" aria-label="New category" autocomplete="off"><button type="button" class="pill" id="add-category">Add category</button></div></fieldset>
+      <fieldset><legend>Intensity</legend><div class="choices">
+        <label><input type="radio" name="intensity" value="chill" checked>Chill: light, easy to have on</label>
+        <label><input type="radio" name="intensity" value="deep">Deep: needs full attention</label></div></fieldset>
+      <fieldset id="urgent-field"><legend>Urgent</legend><div class="choices">
+        <label><input type="checkbox" name="urgent">Watch within 7 days</label></div></fieldset>
+      <label>Note (optional) <input type="text" name="note" maxlength="400" autocomplete="off"></label>
+      <p class="problem" role="alert"></p>
+      <div class="row"><button type="submit" class="solid">Add to shelf</button><button type="button" class="quiet" data-close>Close</button></div>
+    </form>
+    <form id="many" role="tabpanel" aria-labelledby="tab-many" hidden>
+      <label>Paste the list <textarea name="list" rows="8" spellcheck="false" aria-describedby="many-help" placeholder="https://youtu.be/…&#10;Title | Channel | https://youtu.be/…"></textarea></label>
+      <p class="status" id="many-help">Links or video IDs, one on each line. Also lines of Title | Channel | URL, a JSON list, a backup, or a CSV file from YouTube.</p>
+      <label class="file">Or choose a file <input type="file" accept=".json,.txt,.csv,application/json,text/csv,text/plain"></label>
+      <p class="status" id="progress" role="status"></p>
+      <div id="check-result"></div>
+      <p class="problem" role="alert"></p>
+      <div class="row"><button type="submit" class="solid">Check the list</button><button type="button" class="quiet" data-close>Close</button><button type="button" class="quiet backup" id="backup">Download a backup</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="sorter" aria-labelledby="sorter-title">
+    <h2 id="sorter-title">Sort videos</h2>
+    <p class="status">Tick some videos, then press a category.</p>
+    <div class="join find"><input type="text" id="find" placeholder="Show only titles or channels with…" aria-label="Show only some videos" autocomplete="off"><button type="button" class="pill" id="tick-all">Tick all</button></div>
+    <div class="unsorted" id="unsorted" role="group" aria-label="Videos not sorted yet"></div>
+    <p class="status" id="ticked" role="status"></p>
+    <div class="choices" id="sort-into" role="group" aria-label="Put the ticked videos in"></div>
+    <form class="join new-category" id="sort-new"><input type="text" maxlength="40" placeholder="Or type a new category" aria-label="New category" autocomplete="off"><button type="submit" class="pill">Use it</button></form>
+    <p class="problem" role="alert"></p>
+    <div class="row"><button type="button" class="quiet" data-close>Close</button></div>
+  </dialog>
+</body>
+</html>
